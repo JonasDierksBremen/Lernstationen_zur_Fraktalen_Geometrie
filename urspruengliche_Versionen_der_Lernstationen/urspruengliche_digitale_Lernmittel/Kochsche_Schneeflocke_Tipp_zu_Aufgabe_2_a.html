@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Modell einer Schneeflocke</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', sans-serif;
+            background-color: #f4f4f9;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            margin: 0;
+        }
+        .controls {
+            background: white;
+            padding: 20px;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            margin-bottom: 20px;
+            text-align: center;
+            width: 350px;
+        }
+        canvas {
+            background-color: white;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+        }
+        input[type=range] { width: 100%; cursor: pointer; }
+
+        /* Stil für den Zurück-Link */
+        .back-link {
+            align-self: flex-start;
+            margin-left: 20px;
+            margin-top: 20px;
+            margin-bottom: 15px;
+            color: #0078d4;
+            text-decoration: none;
+            font-weight: bold;
+            font-size: 0.9em;
+            transition: color 0.2s;
+        }
+        .back-link:hover {
+            text-decoration: underline;
+            color: #005a9e;
+        }
+    </style>
+</head>
+<body>
+
+    <a href="digitales_material.html#uebersicht-schnee" class="back-link">&larr; Zurück zur Übersicht</a>
+
+    <h1>Modell einer Schneeflocke</h1>
+
+    <div class="controls">
+        <label for="iterationSlider">Iterationsstufe: <span id="valDisplay">0</span></label>
+        <div class="slider-container">
+            <input type="range" id="iterationSlider" min="0" max="5" value="0" step="1">
+        </div>
+    </div>
+
+    <canvas id="snowflakeCanvas" width="850" height="700"></canvas>
+
+    <script>
+        const canvas = document.getElementById('snowflakeCanvas');
+        const ctx = canvas.getContext('2d');
+        const slider = document.getElementById('iterationSlider');
+        const valDisplay = document.getElementById('valDisplay');
+
+        const COLOR_RED = '#ff0000';
+        const COLOR_BLACK = '#000000';
+        const COLOR_GREY = '#aaaaaa';
+
+        update();
+        slider.addEventListener('input', () => {
+            valDisplay.textContent = slider.value;
+            update();
+        });
+
+        function update() {
+            const n = parseInt(slider.value);
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            
+            const size = 380; 
+            const cx = canvas.width / 2;
+            const cy = canvas.height / 2 + 60; 
+            const radius = size / Math.sqrt(3);
+            const centerY = cy + (radius * 0.15); 
+            const angleOffset = -Math.PI / 2;
+
+            drawInfoText(n);
+            drawHexagon(cx, centerY, radius);
+
+            const v1 = { x: cx + radius * Math.cos(angleOffset), y: centerY + radius * Math.sin(angleOffset) };
+            const v2 = { x: cx + radius * Math.cos(angleOffset + (2 * Math.PI / 3)), y: centerY + radius * Math.sin(angleOffset + (2 * Math.PI / 3)) };
+            const v3 = { x: cx + radius * Math.cos(angleOffset + (4 * Math.PI / 3)), y: centerY + radius * Math.sin(angleOffset + (4 * Math.PI / 3)) };
+
+            generateSnowflake(v1, v2, v3, n);
+        }
+
+        function drawInfoText(n) {
+            ctx.save();
+            ctx.fillStyle = "#333";
+            ctx.textAlign = "center";
+            ctx.textBaseline = "middle";
+            ctx.font = "20px 'Segoe UI', sans-serif";
+            const baseY = 60;
+
+            if (n === 0) {
+                ctx.fillText("Dies ist die 0-te Iterationsstufe.", canvas.width / 2, baseY);
+            } 
+            else if (n === 1) {
+                ctx.fillText("Dies ist die 1-te Iterationsstufe, bei ihr sind", canvas.width / 2, baseY - 15);
+                ctx.fillText("3 verkleinerte Kopien der 0-ten Iterationsstufe hinzugekommen.", canvas.width / 2, baseY + 15);
+            } 
+            else {
+                const count = 3 * Math.pow(4, n - 1);
+                ctx.fillText(`Dies ist die ${n}-te Iterationsstufe, bei ihr sind`, canvas.width / 2, baseY - 15);
+                ctx.fillText(`${count} verkleinerte Kopien der 0-ten Iterationsstufe hinzugekommen.`, canvas.width / 2, baseY + 15);
+            }
+            ctx.restore();
+        }
+
+        // --- Geometrie-Logik ---
+        function generateSnowflake(v1, v2, v3, limit) {
+            drawTriangleGrid(v1, v2, v3, limit > 0 ? COLOR_BLACK : COLOR_RED);
+            processEdge(v1, v2, 1, limit);
+            processEdge(v2, v3, 1, limit);
+            processEdge(v3, v1, 1, limit);
+        }
+
+        function processEdge(p1, p2, currentLevel, limit) {
+            if (currentLevel > limit) return;
+            const dx = p2.x - p1.x, dy = p2.y - p1.y;
+            const pA = { x: p1.x + dx / 3, y: p1.y + dy / 3 };
+            const pC = { x: p1.x + 2 * dx / 3, y: p1.y + 2 * dy / 3 };
+            const pB = {
+                x: pA.x + (0.5 * (pC.x - pA.x) + (Math.sqrt(3)/2) * (pC.y - pA.y)),
+                y: pA.y + (0.5 * (pC.y - pA.y) - (Math.sqrt(3)/2) * (pC.x - pA.x))
+            };
+            const color = (currentLevel === limit) ? COLOR_RED : COLOR_BLACK;
+            drawTriangleGrid(pA, pB, pC, color);
+            processEdge(p1, pA, currentLevel + 1, limit);
+            processEdge(pA, pB, currentLevel + 1, limit);
+            processEdge(pB, pC, currentLevel + 1, limit);
+            processEdge(pC, p2, currentLevel + 1, limit);
+        }
+
+        function drawTriangleGrid(p1, p2, p3, color) {
+            ctx.save(); ctx.strokeStyle = color; ctx.lineWidth = 1;
+            const lerp = (a, b, t) => ({ x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t });
+            const p12_1 = lerp(p1, p2, 1/3), p12_2 = lerp(p1, p2, 2/3);
+            const p23_1 = lerp(p2, p3, 1/3), p23_2 = lerp(p2, p3, 2/3);
+            const p31_1 = lerp(p3, p1, 1/3), p31_2 = lerp(p3, p1, 2/3);
+            ctx.beginPath();
+            ctx.moveTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y); ctx.lineTo(p3.x, p3.y); ctx.closePath();
+            const drawL = (a, b) => { ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); };
+            drawL(p12_1, p31_2); drawL(p12_2, p31_1); drawL(p12_1, p23_2); drawL(p12_2, p23_1); drawL(p31_1, p23_2); drawL(p31_2, p23_1);
+            ctx.stroke(); ctx.restore();
+        }
+
+        function drawHexagon(cx, cy, radius) {
+            ctx.save(); ctx.strokeStyle = COLOR_GREY; ctx.setLineDash([8, 8]);
+            ctx.beginPath();
+            for (let i = 0; i < 6; i++) {
+                const angle = (i * Math.PI / 3) - Math.PI / 2;
+                ctx.lineTo(cx + radius * Math.cos(angle), cy + radius * Math.sin(angle));
+            }
+            ctx.closePath(); ctx.stroke(); ctx.restore();
+        }
+    </script>
+</body>
+</html>

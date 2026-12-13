@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hauptprogramm von Z&rsquo;lla-Ven</title>
+    <style>
+        body { font-family: 'Segoe UI', sans-serif; background-color: #f4f4f9; display: flex; flex-direction: column; align-items: center; padding: 20px; }
+        .controls { background: white; padding: 20px; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); margin-bottom: 20px; width: 420px; }
+        .control-group { margin-bottom: 12px; display: flex; flex-direction: column; }
+        .control-group label { margin-bottom: 5px; font-weight: bold; font-size: 0.9em; transition: color 0.2s ease; }
+        canvas { background-color: white; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); cursor: crosshair; }
+        input[type=range] { width: 100%; cursor: pointer; transition: accent-color 0.2s ease; }
+        .value-display { font-weight: bold; transition: color 0.2s ease; }
+        h1 { color: #333; margin-bottom: 5px; }
+
+        /* Stil für den Zurück-Link zur Homepage */
+        .back-link {
+            align-self: flex-start;
+            margin-bottom: 15px;
+            color: #0078d4;
+            text-decoration: none;
+            font-weight: bold;
+            font-size: 0.9em;
+            transition: color 0.2s;
+        }
+        .back-link:hover {
+            text-decoration: underline;
+            color: #005a9e;
+        }
+
+        /* Permanentes Grün für die Slider der Koordinaten von S und Labels */
+        #sxLabel, #sxVal, #syLabel, #syVal, .s-vector-row {
+            color: green;
+        }
+        #sxSlider, #sySlider {
+            accent-color: green;
+        }
+
+        /* Ergänzende Zeile für S und die Checkbox */
+        .s-vector-row {
+            margin-bottom: 12px;
+            font-weight: bold;
+            font-size: 0.9em;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+        .s-vector-row checkbox-container {
+            display: flex;
+            align-items: center;
+        }
+        .s-vector-row input[type=checkbox] {
+            margin-right: 5px;
+            cursor: pointer;
+        }
+
+        /* Permanentes Blau für den N-Slider und seine Beschriftung */
+        #nLabel, #nVal {
+            color: blue;
+        }
+        #nSlider {
+            accent-color: blue;
+        }
+
+        /* Permanentes Schwarz/Dunkelgrau für den G-Slider */
+        #gSlider {
+            accent-color: #333333;
+        }
+    </style>
+</head>
+<body>
+
+    <a href="digitales_material.html#uebersicht-computer" class="back-link">&larr; Zurück zur Übersicht</a>
+
+    <h1>Hauptprogramm von Z&rsquo;lla-Ven</h1>
+    <p>Bewege die Maus zu einem Punkt P im Koordinatensystem, um den Verlauf des Anfangs
+der Folge P<sub>n+1</sub> = (P<sub>n</sub>)<sup>2</sup> + S mit P<sub>0</sub> = P zu betrachten.</p>
+    
+    <div class="controls">
+        <div class="control-group">
+            <label id="sxLabel">x<sub>s</sub> = <span id="sxVal" class="value-display">-0.8</span></label>
+            <input type="range" id="sxSlider" min="-2" max="2" value="-0.8" step="0.1">
+        </div>
+        <div class="control-group">
+            <label id="syLabel">y<sub>s</sub> = <span id="syVal" class="value-display">0.2</span></label>
+            <input type="range" id="sySlider" min="-2" max="2" value="0.2" step="0.1">
+        </div>
+        
+        <div class="s-vector-row">
+            <span id="sVectorDisplay">S = (-0.8, 0.2)</span>
+            <label style="font-weight: bold; display: inline-flex; align-items: center; margin: 0; cursor: pointer;">
+                <input type="checkbox" id="showSCheckbox" checked> S anzeigen
+            </label>
+        </div>
+
+        <div class="control-group">
+            <label id="nLabel">N = <span id="nVal" class="value-display">10</span></label>
+            <input type="range" id="nSlider" min="1" max="25" value="10" step="1">
+        </div>
+        <div class="control-group">
+            <label>G = <span id="gVal" class="value-display">100</span></label>
+            <input type="range" id="gSlider" min="0" max="6" value="2" step="1">
+        </div>
+    </div>
+
+    <canvas id="juliaCanvas" width="600" height="600"></canvas>
+
+    <script>
+        const canvas = document.getElementById('juliaCanvas');
+        const ctx = canvas.getContext('2d');
+        const sliders = { sx: document.getElementById('sxSlider'), sy: document.getElementById('sySlider'), n: document.getElementById('nSlider'), g: document.getElementById('gSlider') };
+        const displays = { sx: document.getElementById('sxVal'), sy: document.getElementById('syVal'), n: document.getElementById('nVal'), g: document.getElementById('gVal') };
+        const sVectorDisplay = document.getElementById('sVectorDisplay');
+        const showSCheckbox = document.getElementById('showSCheckbox');
+        
+        const G_VALUES = [1, 10, 100, 1000, 10000, 100000, 1000000];
+        const padding = 60, size = canvas.width - 2 * padding, scale = size / 4;
+        let currentMouseOrbit = null;
+
+        function update() {
+            const sx = parseFloat(sliders.sx.value), sy = parseFloat(sliders.sy.value), N = parseInt(sliders.n.value), G = G_VALUES[parseInt(sliders.g.value)];
+            
+            displays.sx.textContent = sx.toFixed(1); 
+            displays.sy.textContent = sy.toFixed(1); 
+            displays.n.textContent = N; 
+            displays.g.textContent = G;
+            
+            // Anzeige von S aktualisieren
+            sVectorDisplay.textContent = `S = (${sx.toFixed(1)}, ${sy.toFixed(1)})`;
+            
+            draw(sx, sy, N, G);
+        }
+
+        Object.values(sliders).forEach(s => s.addEventListener('input', update));
+        showSCheckbox.addEventListener('change', update);
+
+        function getOrbit(x0, y0, sx, sy, N) {
+            let orbit = [{x: x0, y: y0}], x = x0, y = y0;
+            for (let i = 0; i < N; i++) {
+                let xNext = x * x - y * y + sx;
+                let yNext = 2 * x * y + sy;
+                x = xNext; y = yNext;
+                orbit.push({x: x, y: y});
+            }
+            return orbit;
+        }
+
+        function draw(sx, sy, N, G) {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            const toX = (v) => padding + (v + 2) * scale, toY = (v) => padding + (2 - v) * scale;
+
+            // Julia-Menge (rote Punkte)
+            const step = 0.035; 
+            for (let x0 = -2; x0 <= 2; x0 += step) {
+                for (let y0 = -2; y0 <= 2; y0 += step) {
+                    let orbit = getOrbit(x0, y0, sx, sy, N);
+                    let last = orbit[orbit.length-1];
+                    if (Math.sqrt(last.x**2 + last.y**2) < G) {
+                        ctx.fillStyle = "rgba(255, 0, 0, 0.6)"; 
+                        ctx.fillRect(toX(x0), toY(y0), 2, 2);
+                    }
+                }
+            }
+
+            drawAxes(ctx);
+
+            // Falls gewünscht, S einzeichnen
+            if (showSCheckbox.checked) {
+                drawPointS(sx, sy, toX, toY);
+            }
+
+            // Aktuellen Maus-Orbit zeichnen
+            if (currentMouseOrbit) {
+                drawOrbitArrows(currentMouseOrbit, toX, toY, sx, sy, N, G);
+            }
+        }
+
+        function drawPointS(sx, sy, toX, toY) {
+            const sX = toX(sx);
+            const sY = toY(sy);
+            
+            ctx.fillStyle = "green";
+            ctx.beginPath();
+            ctx.arc(sX, sY, 6, 0, 2 * Math.PI);
+            ctx.fill();
+
+            ctx.font = "italic 16px 'Segoe UI'";
+            ctx.textAlign = "left";
+            ctx.fillText("S", sX + 10, sY - 10);
+        }
+
+        function drawOrbitArrows(orbit, toX, toY, sx, sy, N, G) {
+            // Stabilitätsprüfung: Bleibt das Orbitende innerhalb der Schranke G?
+            const last = orbit[orbit.length - 1];
+            const isStable = Math.sqrt(last.x**2 + last.y**2) < G;
+            
+            const sX = toX(orbit[0].x);
+            const sY = toY(orbit[0].y);
+            
+            // Farbe für P bestimmen
+            const pointColor = isStable ? "#ff0000" : "#000000";
+
+            // P einzeichnen
+            ctx.fillStyle = pointColor;
+            ctx.beginPath();
+            ctx.arc(sX, sY, 6, 0, 2 * Math.PI);
+            ctx.fill();
+
+            // Beschriftung von P
+            ctx.fillStyle = pointColor;
+            ctx.font = "italic 16px 'Segoe UI'";
+            ctx.textAlign = "left";
+            ctx.fillText("P", sX + 10, sY - 10);
+
+            // blaue Orbit-Pfeile
+            ctx.strokeStyle = "blue";
+            ctx.fillStyle = "blue";
+            ctx.lineWidth = 2;
+
+            for (let i = 0; i < orbit.length - 1; i++) {
+                const startX = toX(orbit[i].x), startY = toY(orbit[i].y);
+                const endX = toX(orbit[i+1].x), endY = toY(orbit[i+1].y);
+                
+                ctx.beginPath();
+                ctx.moveTo(startX, startY);
+                ctx.lineTo(endX, endY);
+                ctx.stroke();
+
+                const angle = Math.atan2(endY - startY, endX - startX);
+                ctx.beginPath();
+                ctx.moveTo(endX, endY);
+                ctx.lineTo(endX - 10 * Math.cos(angle - Math.PI / 6), endY - 10 * Math.sin(angle - Math.PI / 6));
+                ctx.lineTo(endX - 10 * Math.cos(angle + Math.PI / 6), endY - 10 * Math.sin(angle + Math.PI / 6));
+                ctx.closePath();
+                ctx.fill();
+
+                ctx.beginPath();
+                ctx.arc(startX, startY, 3, 0, 2 * Math.PI);
+                ctx.fill();
+            }
+        }
+
+        function drawAxes(ctx) {
+            ctx.strokeStyle = "black"; ctx.lineWidth = 1.5; ctx.fillStyle = "black"; ctx.font = "14px 'Segoe UI'";
+            const mid = padding + size / 2, extent = 25;
+            
+            // X-Achse
+            ctx.beginPath();
+            ctx.moveTo(padding - extent, mid);
+            ctx.lineTo(padding + size + extent, mid);
+            ctx.stroke();
+            // X-Pfeil
+            ctx.beginPath();
+            ctx.moveTo(padding + size + extent, mid);
+            ctx.lineTo(padding + size + extent - 10, mid - 5);
+            ctx.lineTo(padding + size + extent - 10, mid + 5);
+            ctx.fill();
+            ctx.fillText("x", padding + size + extent + 10, mid + 5);
+
+            // Y-Achse
+            ctx.beginPath();
+            ctx.moveTo(mid, padding + size + extent);
+            ctx.lineTo(mid, padding - extent);
+            ctx.stroke();
+            // Y-Pfeil
+            ctx.beginPath();
+            ctx.moveTo(mid, padding - extent);
+            ctx.lineTo(mid - 5, padding - extent + 10);
+            ctx.lineTo(mid + 5, padding - extent + 10);
+            ctx.fill();
+            ctx.fillText("y", mid - 15, padding - extent - 5);
+
+            // Ticks
+            ctx.font = "12px 'Segoe UI'";
+            ctx.textAlign = "center";
+            for (let i = -2; i <= 2.01; i += 0.2) {
+                let val = Math.round(i * 10) / 10;
+                let p = padding + (val + 2) * scale;
+                // X-Ticks
+                ctx.beginPath(); ctx.moveTo(p, mid - 3); ctx.lineTo(p, mid + 3); ctx.stroke();
+                if (Math.abs(val % 0.4) < 0.01) ctx.fillText(val.toFixed(1), p, mid + 18);
+                
+                // Y-Ticks
+                let py = padding + (2 - val) * scale;
+                ctx.beginPath(); ctx.moveTo(mid - 3, py); ctx.lineTo(mid + 3, py); ctx.stroke();
+                if (Math.abs(val % 0.4) < 0.01 && val !== 0) {
+                    ctx.textAlign = "right";
+                    ctx.fillText(val.toFixed(1), mid - 8, py + 4);
+                    ctx.textAlign = "center";
+                }
+            }
+        }
+
+        canvas.addEventListener('mousemove', (e) => {
+            const rect = canvas.getBoundingClientRect();
+            const x0 = (e.clientX - rect.left - padding) / scale - 2;
+            const y0 = 2 - (e.clientY - rect.top - padding) / scale;
+            if (x0 >= -2.2 && x0 <= 2.2 && y0 >= -2.2 && y0 <= 2.2) {
+                currentMouseOrbit = getOrbit(x0, y0, parseFloat(sliders.sx.value), parseFloat(sliders.sy.value), parseInt(sliders.n.value));
+            } else {
+                currentMouseOrbit = null;
+            }
+            update();
+        });
+
+        update();
+    </script>
+</body>
+</html>
