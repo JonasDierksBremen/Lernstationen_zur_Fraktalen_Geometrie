@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Stationen mit haptischem Material</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', sans-serif;
+            background-color: #f4f4f9;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            margin: 0;
+            color: #333;
+        }
+        .card {
+            background: white;
+            padding: 40px;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            width: 450px;
+            max-width: 90%;
+            text-align: center;
+            animation: fadeIn 0.3s ease-in-out;
+        }
+        h1 {
+            font-size: 1.5em;
+            margin-top: 0;
+            margin-bottom: 25px;
+            color: #333;
+        }
+        h2 {
+            font-size: 1.1em;
+            margin-top: 0;
+            margin-bottom: 12px;
+            color: #555;
+        }
+        .station-group {
+            margin-bottom: 25px;
+            padding-bottom: 15px;
+            border-bottom: 1px solid #eee;
+        }
+        .station-group:last-of-type {
+            border-bottom: none;
+            margin-bottom: 0;
+            padding-bottom: 0;
+        }
+        .file-link {
+            display: block;
+            background-color: #f4f4f9;
+            color: #0078d4;
+            text-decoration: none;
+            padding: 12px 20px;
+            margin-bottom: 10px;
+            border-radius: 8px;
+            border: 1px solid #ddd;
+            font-weight: 500;
+            transition: background-color 0.2s, border-color 0.2s;
+        }
+        .file-link:hover {
+            background-color: #e1f0fa;
+            border-color: #0078d4;
+            text-decoration: underline;
+        }
+        .back-link {
+            display: block;
+            margin-bottom: 20px;
+            color: #0078d4;
+            text-decoration: none;
+            font-weight: bold;
+            font-size: 0.9em;
+            text-align: left;
+            transition: color 0.2s;
+        }
+        .back-link:hover {
+            text-decoration: underline;
+            color: #005a9e;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(-10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="card">
+        <a href="Auswahl_urspruengliche_Stationen.html" class="back-link">&larr; Zurück zur Auswahl der Stationen</a>
+        
+        <h1>Stationen mit haptischem Material</h1>
+
+        <div class="station-group">
+            <h2>Station zum Thema Selbstähnlichkeit</h2>
+            <a href="Station_Selbstaehnlichkeit.pdf" class="file-link" target="_blank" rel="noopener noreferrer">
+                Arbeitsblätter &#8599;
+            </a>
+			<a href="Station_Selbstaehnlichkeit_Spielkarten.pdf" class="file-link" target="_blank" rel="noopener noreferrer">
+                Pairs-Spiel &#8599;
+            </a>
+        </div>
+
+        <div class="station-group">
+            <h2>Station zum Thema Selbstähnlichkeitsdimension</h2>
+            <a href="Station_Selbstaehnlichkeitsdimension.pdf" class="file-link" target="_blank" rel="noopener noreferrer">
+                Arbeitsblätter &#8599;
+            </a>
+			<a href="Station_Selbstaehnlichkeitsdimension_Bauanleitungen.pdf" class="file-link" target="_blank" rel="noopener noreferrer">
+                Klemmbaustein-Bauanleitungen &#8599;
+            </a>
+        </div>
+    </div>
+
+</body>
+</html>
