@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Betrachtung auf dem Zahlenstrahl</title>
+    <style>
+        body { font-family: 'Segoe UI', sans-serif; background-color: #f4f4f9; display: flex; flex-direction: column; align-items: center; padding: 20px; margin: 0; }
+        
+        h1 { color: #333; margin-bottom: 5px; text-align: center; }
+        p { text-align: center; max-width: 900px; margin-bottom: 20px; color: #555; }
+
+        .back-link { align-self: flex-start; margin-bottom: 15px; color: #0078d4; text-decoration: none; font-weight: bold; font-size: 0.9em; transition: color 0.2s; }
+        .back-link:hover { text-decoration: underline; color: #005a9e; }
+
+        .dashboard-container {
+            display: flex;
+            background-color: white;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            width: 1390px;
+            overflow: hidden;
+        }
+
+        .controls-panel {
+            width: 340px;
+            min-width: 340px;
+            max-width: 340px;
+            padding: 25px 20px;
+            box-sizing: border-box;
+            border-right: 1px solid #eee;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            background: #fafafa;
+        }
+
+        .control-group { margin-bottom: 15px; display: flex; flex-direction: column; }
+        .control-group label { margin-bottom: 5px; font-weight: bold; font-size: 0.9em; transition: color 0.2s ease; }
+
+        canvas { 
+            flex-shrink: 0;
+            display: block; 
+            background-color: white;
+        }
+
+        .info-panel {
+            width: 450px;
+            min-width: 450px;
+            max-width: 450px;
+            padding: 0 30px;
+            box-sizing: border-box;
+            border-left: 1px solid #eee;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            white-space: nowrap; 
+            overflow: hidden; 
+        }
+
+        input[type=range] { width: 100%; cursor: pointer; transition: accent-color 0.2s ease; }
+        .value-display { font-weight: bold; }
+
+        button { margin-top: 10px; padding: 8px; cursor: pointer; border-radius: 5px; border: 1px solid #ccc; background: #eee; width: 100%; font-weight: bold; }
+        button:hover { background: #ddd; }
+
+        #nLabel, #nVal { color: blue; }
+        #nSlider { accent-color: blue; }
+
+        #gLabel, #gVal, .g-vector-row { color: #d96400; }
+        #gSlider { accent-color: #d96400; }
+        .g-vector-row { margin-top: 5px; font-weight: bold; font-size: 0.9em; display: flex; align-items: center; justify-content: flex-end; }
+    </style>
+</head>
+<body>
+
+    <a href="digitales_material_ueberarbeitet.html#uebersicht-computer" class="back-link">&larr; Zurück zur Übersicht</a>
+
+    <h1>Die Folge x<sub>n+1</sub> = x<sub>n</sub><sup>2</sup> mit reellen Zahlen x<sub>0</sub> = x</h1>
+    <p>Wähle eine reelle Zahl x mit dem Schieberegler aus, um den Verlauf des Anfangs der Folge x<sub>n+1</sub> = x<sub>n</sub><sup>2</sup> mit x<sub>0</sub> = x zu betrachten.</p>
+    
+    <div class="dashboard-container" id="dashboardContainer">
+        
+        <div class="controls-panel">
+            <div class="control-group" id="x0Group">
+                <label id="x0Label">x = <span id="x0Val" class="value-display">0.50</span></label>
+                <input type="range" id="x0Slider" min="-2" max="2" value="0.5" step="0.01">
+            </div>
+
+            <div class="control-group">
+                <label id="nLabel">N = <span id="nVal" class="value-display">5</span></label>
+                <input type="range" id="nSlider" min="1" max="15" value="5" step="1">
+            </div>
+            
+            <div class="control-group" style="margin-bottom: 5px;">
+                <label id="gLabel">G = <span id="gVal" class="value-display">1.00</span></label>
+                <input type="range" id="gSlider" min="0.1" max="2.0" value="1.00" step="0.01">
+            </div>
+            <div class="g-vector-row">
+                <label style="display: inline-flex; align-items: center; margin: 0; cursor: pointer;">
+                    <input type="checkbox" id="showGCheckbox" checked> G anzeigen
+                </label>
+            </div>
+
+            <button onclick="clearTrace()">Spur löschen</button>
+        </div>
+
+        <canvas id="juliaCanvas" width="600" height="400"></canvas>
+
+        <div class="info-panel" id="infoPanel">
+            <!-- Dynamisch befüllt -->
+        </div>
+
+    </div>
+
+    <script>
+        const canvas = document.getElementById('juliaCanvas');
+        const ctx = canvas.getContext('2d');
+        
+        const x0Slider = document.getElementById('x0Slider');
+        const nSlider = document.getElementById('nSlider');
+        const gSlider = document.getElementById('gSlider');
+        
+        const x0Label = document.getElementById('x0Label');
+        const x0Val = document.getElementById('x0Val');
+        const nVal = document.getElementById('nVal');
+        const gVal = document.getElementById('gVal');
+        const showGCheckbox = document.getElementById('showGCheckbox');
+        
+        const padding = 60;
+        const width = canvas.width - 2 * padding;
+        const scale = width / 4; 
+        const centerY = canvas.height - 120;
+
+        let visitedStablePoints = new Set();
+
+        function clearTrace() {
+            visitedStablePoints.clear();
+            update();
+        }
+
+        function formatNumber(num) {
+            if (isNaN(num) || !isFinite(num)) return "&infin;";
+            if (Math.abs(num) > 1.34e154) return "&infin;";
+            
+            let absNum = Math.abs(num);
+            if (absNum === 0) return "0.00";
+
+            if (absNum < 1000) {
+                return num.toFixed(2);
+            }
+
+            let precStr = num.toPrecision(3);
+            let parts = precStr.toLowerCase().split('e');
+            let base = parts[0]; 
+            let exp = parseInt(parts[1], 10);
+            
+            return `${base} &times; 10<sup>${exp}</sup>`;
+        }
+
+        function isStableWithRounding(mag, G) {
+            if (mag > 1.34e154 || isNaN(mag)) return false;
+            
+            let magVal;
+            if (mag < 1000) {
+                magVal = parseFloat(mag.toFixed(2));
+            } else {
+                magVal = parseFloat(mag.toPrecision(3));
+            }
+            return magVal < G;
+        }
+
+        function getOrbit(x0, N) {
+            let orbit = [x0];
+            let x = x0;
+            let exact = true;
+            
+            for (let i = 0; i < N; i++) {
+                let x2 = x * x;
+                
+                if (x !== 0 && x2 === 0) exact = false;
+                if (!isFinite(x2)) exact = false;
+
+                x = x2;
+                orbit.push(x);
+            }
+            orbit.exact = exact;
+            return orbit;
+        }
+
+        function update() {
+            const x0 = parseFloat(x0Slider.value);
+            const N = parseInt(nSlider.value);
+            const G = parseFloat(gSlider.value);
+            
+            x0Val.textContent = x0.toFixed(2);
+            nVal.textContent = N;
+            gVal.textContent = G.toFixed(2);
+
+            const orbit = getOrbit(x0, N);
+            const last = orbit[orbit.length - 1];
+            const mag = Math.abs(last);
+            const isCaptured = isStableWithRounding(mag, G);
+
+            if (isCaptured) {
+                x0Label.style.color = "#ff0000";
+                x0Val.style.color = "#ff0000";
+                x0Slider.style.accentColor = "#ff0000";
+                visitedStablePoints.add(x0.toFixed(2));
+            } else {
+                x0Label.style.color = "#000000";
+                x0Val.style.color = "#333333";
+                x0Slider.style.accentColor = "#000000";
+            }
+            
+            draw(x0, orbit, G);
+            updateInfoPanel(orbit, N, G, isCaptured);
+        }
+
+        function draw(x0, orbit, G) {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            const toX = (v) => padding + (v + 2) * scale;
+
+            // 1. G-Markierungen
+            if (showGCheckbox.checked) {
+                drawBoundaryG(G, toX);
+            }
+
+            // 2. Achse zeichnen
+            drawAxis(ctx, toX);
+
+            // 3. Die rote Spur zeichnen
+            ctx.fillStyle = "rgba(255, 0, 0, 0.4)";
+            visitedStablePoints.forEach(val => {
+                const px = toX(parseFloat(val));
+                ctx.beginPath();
+                ctx.arc(px, centerY, 4, 0, 2 * Math.PI);
+                ctx.fill();
+            });
+
+            // 4. Den aktuellen Orbit zeichnen
+            drawOrbitArcs(orbit, toX, x0, G);
+        }
+
+        function drawBoundaryG(G, toX) {
+            ctx.save();
+            ctx.strokeStyle = "#d96400"; 
+            
+            ctx.lineWidth = 2.5;
+            const yStart = centerY - 10;
+            const yEnd = centerY + 10;
+            
+            ctx.beginPath(); ctx.moveTo(toX(G), yStart); ctx.lineTo(toX(G), yEnd); ctx.stroke();
+            ctx.beginPath(); ctx.moveTo(toX(-G), yStart); ctx.lineTo(toX(-G), yEnd); ctx.stroke();
+
+            ctx.fillStyle = "#d96400"; 
+            ctx.font = "italic 16px 'Segoe UI'"; 
+            ctx.textAlign = "center";
+            ctx.fillText("G", toX(G), centerY - 15);
+            
+            ctx.restore();
+        }
+
+        function drawOrbitArcs(orbit, toX, x0, G) {
+            const mag = Math.abs(orbit[orbit.length - 1]);
+            const isCaptured = isStableWithRounding(mag, G);
+            const startX = toX(orbit[0]);
+            
+            const pointColor = isCaptured ? "#ff0000" : "#000000";
+
+            // x einzeichnen
+            ctx.fillStyle = pointColor;
+            ctx.beginPath();
+            ctx.arc(startX, centerY, 6, 0, 2 * Math.PI);
+            ctx.fill();
+
+            ctx.font = "italic 16px 'Segoe UI'";
+            ctx.textAlign = "left"; 
+            ctx.fillText("x", startX + 10, centerY - 10);
+
+            // Bögen
+            ctx.strokeStyle = "blue";
+            ctx.fillStyle = "blue";
+            ctx.lineWidth = 2;
+
+            for (let i = 0; i < orbit.length - 1; i++) {
+                const xStart = toX(orbit[i]);
+                const xEnd = toX(orbit[i+1]);
+                const radius = Math.abs(xEnd - xStart) / 2;
+                const centerX = (xStart + xEnd) / 2;
+
+                if (xStart < -1000 || xStart > 2000) continue;
+
+                ctx.beginPath();
+                ctx.arc(centerX, centerY, radius, 0, Math.PI, true);
+                ctx.stroke();
+
+                if (xEnd >= -50 && xEnd <= canvas.width + 50) {
+                    ctx.beginPath();
+                    ctx.moveTo(xEnd, centerY);
+                    ctx.lineTo(xEnd - 6, centerY - 12);
+                    ctx.lineTo(xEnd + 6, centerY - 12);
+                    ctx.closePath();
+                    ctx.fill();
+                }
+
+                ctx.beginPath();
+                ctx.arc(xEnd, centerY, 4, 0, 2 * Math.PI);
+                ctx.fill();
+            }
+
+            // x_N einzeichnen
+            const last = orbit[orbit.length - 1];
+            const pNX = toX(last);
+            if (pNX >= -50 && pNX <= canvas.width + 50) {
+                ctx.fillStyle = "blue"; 
+                ctx.beginPath(); 
+                ctx.arc(pNX, centerY, 6, 0, 2 * Math.PI); 
+                ctx.fill();
+                
+                ctx.font = "italic 16px 'Segoe UI'"; 
+                ctx.textAlign = "left"; 
+                ctx.fillText("x", pNX + 10, centerY - 15);
+                
+                let offsetW = ctx.measureText("x").width;
+                ctx.font = "12px 'Segoe UI'"; 
+                ctx.fillText("N", pNX + 10 + offsetW, centerY - 10);
+            }
+        }
+
+        function drawAxis(ctx, toX) {
+            ctx.strokeStyle = "black";
+            ctx.lineWidth = 1.5;
+            ctx.fillStyle = "black";
+            ctx.font = "14px 'Segoe UI'";
+            
+            ctx.beginPath();
+            ctx.moveTo(padding - 20, centerY);
+            ctx.lineTo(canvas.width - padding + 40, centerY);
+            ctx.stroke();
+
+            ctx.beginPath();
+            ctx.moveTo(canvas.width - padding + 40, centerY);
+            ctx.lineTo(canvas.width - padding + 30, centerY - 6);
+            ctx.lineTo(canvas.width - padding + 30, centerY + 6);
+            ctx.fill();
+
+            ctx.textAlign = "center";
+            for (let i = -2; i <= 2.01; i += 0.5) {
+                let x = toX(i);
+                ctx.beginPath();
+                ctx.moveTo(x, centerY - 5);
+                ctx.lineTo(x, centerY + 5);
+                ctx.stroke();
+                
+                ctx.fillText(i.toFixed(1), x, centerY + 22);
+            }
+            ctx.fillText("x", canvas.width - padding + 45, centerY + 22); 
+        }
+
+        function updateInfoPanel(orbit, N, G, isCaptured) {
+            const first = orbit[0];
+            const last = orbit[orbit.length - 1];
+            const mag = Math.abs(last);
+            
+            const firstXStr = first.toFixed(2);
+            const lastXStr = formatNumber(last);
+            const magRoundedStr = formatNumber(mag);
+            
+            let coordEqSign = "=";
+
+            if (isNaN(last)) {
+                coordEqSign = "&approx;";
+            } else if (N === 1) {
+                if (Math.abs(parseFloat(last.toFixed(2)) - last) > 1e-7) {
+                    coordEqSign = "&approx;";
+                }
+            } else {
+                const p1 = orbit[1] || first;
+                const isConstant = Math.abs(last - p1) < 1e-9;
+                if (!isConstant) coordEqSign = "&approx;";
+            }
+
+            let magEqSign = "=";
+            if (isNaN(mag) || !isFinite(mag) || mag > 1.34e154) {
+                magEqSign = "&approx;";
+            } else if (N > 1) {
+                const p1 = Math.abs(orbit[1] || first);
+                const isConstantMag = Math.abs(mag - p1) < 1e-9;
+                if (!isConstantMag || !orbit.exact) magEqSign = "&approx;";
+            } else {
+                if (mag < 1000) {
+                    if (Math.abs(parseFloat(mag.toFixed(2)) - mag) > 1e-7) magEqSign = "&approx;";
+                } else {
+                    if (Math.abs(parseFloat(mag.toPrecision(3)) - mag) > mag * 1e-5) magEqSign = "&approx;";
+                }
+            }
+
+            const sign = isCaptured ? "&lt;" : "&ge;";
+            const line1Color = isCaptured ? "red" : "black";
+            const line4BaseColor = isCaptured ? "red" : "black";
+
+            document.getElementById('infoPanel').innerHTML = `
+                <div style="color: ${line1Color}; font-size: 1.1em; margin-bottom: 15px;">
+                    x<sub>0</sub> = x = ${firstXStr}
+                </div>
+                <div style="color: blue; font-size: 1.1em; margin-bottom: 25px;">
+                    x<sub>N</sub> = x<sub>${N}</sub> ${coordEqSign} ${lastXStr}
+                </div>
+                <div style="color: ${line4BaseColor}; font-size: 1.1em;">
+                    |x<sub>N</sub>| = |x<sub>${N}</sub>| ${magEqSign} ${magRoundedStr} ${sign} 
+                    <span style="color: #d96400; font-weight: bold;">${G.toFixed(2)} = G</span>
+                </div>
+            `;
+        }
+
+        x0Slider.addEventListener('input', update);
+        
+        nSlider.addEventListener('input', () => {
+            visitedStablePoints.clear();
+            update();
+        });
+        
+        gSlider.addEventListener('input', () => {
+            gVal.textContent = parseFloat(gSlider.value).toFixed(2);
+            visitedStablePoints.clear();
+            update();
+        });
+
+        showGCheckbox.addEventListener('change', update);
+
+        update();
+    </script>
+</body>
+</html>

@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Digitales Material</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', sans-serif;
+            background-color: #f4f4f9;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            margin: 0;
+            color: #333;
+        }
+
+        /* Container für die verschiedenen Ansichten */
+        .view {
+            display: none; /* Standardmäßig ausgeblendet */
+            background: white;
+            padding: 40px;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            width: 450px;
+            text-align: center;
+            animation: fadeIn 0.3s ease-in-out;
+        }
+        
+        /* Aktive Ansicht wird angezeigt */
+        .view.active {
+            display: block;
+        }
+
+        h1 {
+            font-size: 1.5em;
+            margin-top: 0;
+            margin-bottom: 25px;
+            color: #333;
+        }
+
+        h2 {
+            font-size: 1.2em;
+            margin-top: 10px;
+            margin-bottom: 25px;
+            color: #555;
+        }
+
+        /* Link-Buttons für die Navigation */
+        .nav-link {
+            display: block;
+            background-color: #0078d4;
+            color: white;
+            text-decoration: none;
+            padding: 12px 20px;
+            margin-bottom: 15px;
+            border-radius: 8px;
+            font-weight: bold;
+            transition: background-color 0.2s, transform 0.1s;
+        }
+        .nav-link:hover {
+            background-color: #005a9e;
+        }
+        .nav-link:active {
+            transform: scale(0.98);
+        }
+
+        /* Styling für Dateilinks (Untermenüs) */
+        .file-link {
+            display: block;
+            background-color: #f4f4f9;
+            color: #0078d4;
+            text-decoration: none;
+            padding: 12px 20px;
+            margin-bottom: 10px;
+            border-radius: 8px;
+            border: 1px solid #ddd;
+            font-weight: 500;
+            transition: background-color 0.2s, border-color 0.2s;
+        }
+        .file-link:hover {
+            background-color: #e1f0fa;
+            border-color: #0078d4;
+            text-decoration: underline;
+        }
+
+        /* Zurück-Link Styling */
+        .back-link {
+            display: inline-block;
+            align-self: flex-start;
+            margin-bottom: 20px;
+            color: #0078d4;
+            text-decoration: none;
+            font-weight: bold;
+            font-size: 0.9em;
+            transition: color 0.2s;
+            cursor: pointer;
+            text-align: left;
+            width: 100%;
+        }
+        .back-link:hover {
+            text-decoration: underline;
+            color: #005a9e;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(-10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body>
+
+    <div id="startseite" class="view active">
+        <h1>Digitales Material</h1>
+        
+        <a href="#" class="nav-link" onclick="showView('uebersicht-computer')">
+            Material zur Station &bdquo;Wie leistungsschwach sind bitte irdische Computer?&ldquo;
+        </a>
+        
+        <a href="#" class="nav-link" onclick="showView('uebersicht-schnee')">
+            Material zur Station &bdquo;Vermessung von Schneeflocken&ldquo;
+        </a>
+    </div>
+
+    <div id="uebersicht-computer" class="view">
+        <a href="#" class="back-link" onclick="showView('startseite')">&larr; Zurück zur Startseite</a>
+        
+        <h2>Material zur Station &bdquo;Wie leistungsschwach sind bitte irdische Computer?&ldquo;</h2>
+        
+        <a href="Julia_Menge_Aufgabe_1_a_ueberarbeitet.html" class="file-link">Aufgabe 1, a)</a>
+        <a href="Julia_Menge_Aufgabe_1_b_ueberarbeitet.html" class="file-link">Aufgabe 1, b)</a>
+		<a href="Julia_Menge_allgemein_ueberarbeitet.html" class="file-link">Aufgabe 2</a>
+    </div>
+
+    <div id="uebersicht-schnee" class="view">
+        <a href="#" class="back-link" onclick="showView('startseite')">&larr; Zurück zur Startseite</a>
+        
+        <h2>Material zur Station &bdquo;Vermessung von Schneeflocken&ldquo;</h2>
+        
+        <a href="Kochsche_Schneeflocke_allgemein_ueberarbeitet.html" class="file-link">Aufgabe 1</a>
+        <a href="Kochsche_Schneeflocke_neues_Programm_Aufgabe_2.html" class="file-link">Aufgabe 2</a>
+    </div>
+
+   <script>
+    // Funktion zum Wechseln der Ansichten
+    function showView(viewId) {
+        const views = document.querySelectorAll('.view');
+        views.forEach(view => {
+            view.classList.remove('active');
+        });
+
+        const targetView = document.getElementById(viewId);
+        if (targetView) {
+            targetView.classList.add('active');
+        }
+    }
+
+    // Prüfen, ob beim Laden der Seite ein spezielles Menü (Hash) aufgerufen wurde
+    window.addEventListener('load', () => {
+        const hash = window.location.hash.substring(1); // Holt z.B. "uebersicht-computer"
+        if (hash) {
+            showView(hash);
+        }
+    });
+
+    // Erlaubt das Wechseln, wenn man auf der gleichen Seite einen neuen Hash anklickt
+    window.addEventListener('hashchange', () => {
+        const hash = window.location.hash.substring(1);
+        if (hash) showView(hash);
+    });
+</script>
+</body>
+</html>

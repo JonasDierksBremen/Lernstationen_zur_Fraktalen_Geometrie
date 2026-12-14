@@ -1,0 +1,522 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Betrachtung im Koordinatensystem</title>
+    <style>
+        body { font-family: 'Segoe UI', sans-serif; background-color: #f4f4f9; display: flex; flex-direction: column; align-items: center; padding: 20px; margin: 0; }
+        
+        h1 { color: #333; margin-bottom: 5px; text-align: center; }
+        p { text-align: center; max-width: 900px; margin-bottom: 20px; color: #555; }
+
+        .back-link { align-self: flex-start; margin-bottom: 15px; color: #0078d4; text-decoration: none; font-weight: bold; font-size: 0.9em; transition: color 0.2s; }
+        .back-link:hover { text-decoration: underline; color: #005a9e; }
+		
+		/* Style für Vektorpfeil */
+        .vec {
+            position: relative;
+            display: inline-block;
+            padding-top: 0.08em;
+        }
+        .vec::before {
+            content: "";
+            position: absolute;
+            top: 0.12em;
+            left: 0;
+            right: 0;
+            height: 1px;
+            background-color: currentColor;
+        }
+        .vec::after {
+            content: "";
+            position: absolute;
+            top: -0.02em;
+            right: -0.05em;
+            width: 0;
+            height: 0;
+            border-style: solid;
+            border-width: 0.16em 0 0.16em 0.28em;
+            border-color: transparent transparent transparent currentColor;
+        }
+		
+		/* Dynamisch hohe Betragsstriche */
+        .abs {
+            display: inline-flex;
+            align-items: baseline;
+            vertical-align: baseline;
+            border-left: 1.5px solid currentColor;
+            border-right: 1.5px solid currentColor;
+            padding: 0 0.2em;
+            margin: 0 0.15em;
+        }
+		
+		/* Vergrößerte, schlanke Klammern */
+        .parens {
+		display: inline-flex;
+		align-items: baseline;
+		margin: 0 0.12em;
+		}
+
+		.parens::before,
+		.parens::after {
+		display: inline-block;
+		font-weight: 200;
+		/* Streckt die Klammer optisch, behält aber die exakte Buchstaben-Grundlinie */
+		transform: scaleY(1.85) translateY(-0.05em);
+		}
+
+		.parens::before {
+		content: "(";
+		margin-right: 0.08em;
+		}
+
+		.parens::after {
+		content: ")";
+		margin-left: 0.08em;
+		}
+
+
+		sub, sup {
+		font-size: 0.75em;
+		line-height: 0;
+		position: relative;
+		vertical-align: baseline;
+		}
+
+		sub {
+		bottom: -0.25em;
+		}
+
+		sup {
+		top: -0.5em;
+		}
+
+		/* Hochgestellte Symbole rutschen direkt hinter einer großen Klammer automatisch höher! */
+		.parens + sup {
+		top: -0.95em;
+		margin-left: 0.05em;
+		}
+
+        /* Haupt-Dashboard-Container im 3-Spalten-Design */
+        .dashboard-container {
+            display: flex;
+            background-color: white;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            width: 940px; 
+            transition: width 0.3s ease-out;
+            overflow: hidden;
+        }
+
+        .dashboard-container.expanded {
+            width: 1390px; 
+        }
+
+        /* Linke Spalte: Steuerung */
+        .controls-panel {
+            width: 340px;
+            min-width: 340px;
+            max-width: 340px;
+            padding: 25px 20px;
+            box-sizing: border-box;
+            border-right: 1px solid #eee;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            background: #fafafa;
+        }
+
+        .control-group { margin-bottom: 15px; display: flex; flex-direction: column; }
+        .control-group label { margin-bottom: 5px; font-weight: bold; font-size: 0.9em; }
+
+        canvas { 
+            cursor: crosshair; 
+            flex-shrink: 0;
+            display: block; 
+        }
+
+        /* Rechte Spalte: Infobox */
+        .info-panel {
+            width: 450px;
+            min-width: 450px;
+            max-width: 450px;
+            opacity: 0;
+            padding: 0 30px;
+            box-sizing: border-box;
+            border-left: 1px solid #eee;
+            transition: opacity 0.2s ease-out;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            white-space: nowrap; 
+            overflow: hidden; 
+        }
+
+        .dashboard-container.expanded .info-panel {
+            opacity: 1;
+            transition: opacity 0.3s ease-in 0.1s;
+        }
+
+        input[type=range] { width: 100%; cursor: pointer; transition: accent-color 0.2s ease; }
+        .value-display { font-weight: bold; }
+
+        button { margin-top: 10px; padding: 8px; cursor: pointer; border-radius: 5px; border: 1px solid #ccc; background: #eee; width: 100%; font-weight: bold; }
+        button:hover { background: #ddd; }
+
+        /* Farb-Codierungen */
+        #nLabel, #nVal { color: blue; }
+        #nSlider { accent-color: blue; }
+
+        #gLabel, #gVal, .g-vector-row { color: #d96400; }
+        #gSlider { accent-color: #d96400; }
+        .g-vector-row { margin-top: 5px; font-weight: bold; font-size: 0.9em; display: flex; align-items: center; justify-content: flex-end; }
+    </style>
+</head>
+<body>
+
+    <a href="digitales_material_ueberarbeitet.html#uebersicht-computer" class="back-link">&larr; Zurück zur Übersicht</a>
+
+    <h1>Die Folge <span class="vec">OP</span><sub>n+1</sub> = <span class="parens"><span class="vec">OP</span><sub>n</sub></span><sup>2</sup> mit Ortsvektoren <span class="vec">OP</span><sub>0</sub> = <span class="vec">OP</span> im &reals;<sup>2</sup></h1>
+	<p>Bewege die Maus zu einem Punkt P im Koordinatensystem, um den Verlauf des Anfangs der Folge <br> <span class="vec">OP</span><sub>n+1</sub> = <span class="parens"><span class="vec">OP</span><sub>n</sub></span><sup>2</sup> mit <span class="vec">OP</span><sub>0</sub> = <span class="vec">OP</span> <br> zu betrachten.</p
+    
+    
+    <!-- Gesamtes Dashboard im 3-Spalten-Layout -->
+    <div class="dashboard-container" id="dashboardContainer">
+        
+        <!-- Spalte 1: Steuerung -->
+        <div class="controls-panel">
+            <div class="control-group">
+                <label id="nLabel">N = <span id="nVal" class="value-display">5</span></label>
+                <input type="range" id="nSlider" min="1" max="15" value="5" step="1">
+            </div>
+            
+            <div class="control-group" style="margin-bottom: 5px;">
+                <label id="gLabel">G = <span id="gVal" class="value-display">1.00</span></label>
+                <input type="range" id="gSlider" min="0.1" max="2.0" value="1.00" step="0.01">
+            </div>
+            <div class="g-vector-row">
+                <label style="display: inline-flex; align-items: center; margin: 0; cursor: pointer;">
+                    <input type="checkbox" id="showGCheckbox" checked> G anzeigen
+                </label>
+            </div>
+
+            <button onclick="clearTrace()">Spur löschen</button>
+        </div>
+
+        <!-- Spalte 2: Canvas -->
+        <canvas id="juliaCanvas" width="600" height="600"></canvas>
+
+        <!-- Spalte 3: Infobox -->
+        <div class="info-panel" id="infoPanel">
+            <!-- Dynamisch befüllt -->
+        </div>
+
+    </div>
+
+    <script>
+        const canvas = document.getElementById('juliaCanvas');
+        const ctx = canvas.getContext('2d');
+        const nSlider = document.getElementById('nSlider');
+        const gSlider = document.getElementById('gSlider');
+        const nVal = document.getElementById('nVal');
+        const gVal = document.getElementById('gVal');
+        const showGCheckbox = document.getElementById('showGCheckbox');
+        
+        const padding = 60, size = canvas.width - 2 * padding, scale = size / 4; 
+
+        let currentMouseOrbit = null;
+        let visitedStablePoints = [];
+
+        function clearTrace() {
+            visitedStablePoints = [];
+            draw();
+        }
+
+        function getOrbit(x0, y0, N) {
+            let orbit = [{x: x0, y: y0}], x = x0, y = y0;
+            let exact = true;
+            
+            for (let i = 0; i < N; i++) {
+                let x2 = x * x;
+                let y2 = y * y;
+                
+                if (x !== 0 && x2 === 0) exact = false;
+                if (y !== 0 && y2 === 0) exact = false;
+                
+                let dx = (!isFinite(x2) || !isFinite(y2)) ? Infinity : (x2 - y2);
+                if (y2 !== 0 && dx === x2) exact = false;
+                if (x2 !== 0 && dx === -y2) exact = false;
+                
+                let dy = (!isFinite(x) || !isFinite(y)) ? Infinity : (2 * x * y);
+                if (x !== 0 && y !== 0 && dy === 0) exact = false;
+
+                x = dx; y = dy;
+                orbit.push({x: x, y: y});
+            }
+            orbit.exact = exact;
+            return orbit;
+        }
+
+        function formatNumber(num) {
+            if (isNaN(num) || !isFinite(num)) return "&infin;";
+            if (Math.abs(num) > 1.34e154) return "&infin;";
+            
+            let absNum = Math.abs(num);
+            if (absNum === 0) return "0.00";
+
+            if (absNum < 1000) {
+                return num.toFixed(2);
+            }
+
+            let precStr = num.toPrecision(3);
+            let parts = precStr.toLowerCase().split('e');
+            let base = parts[0]; 
+            let exp = parseInt(parts[1], 10);
+            
+            return `${base} &times; 10<sup>${exp}</sup>`;
+        }
+
+        function isStableWithRounding(mag, G) {
+            if (mag > 1.34e154 || isNaN(mag)) return false;
+            
+            let magVal;
+            if (mag < 1000) {
+                magVal = parseFloat(mag.toFixed(2));
+            } else {
+                magVal = parseFloat(mag.toPrecision(3));
+            }
+            return magVal < G;
+        }
+
+        function draw() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            const toX = (v) => padding + (v + 2) * scale, toY = (v) => padding + (2 - v) * scale;
+
+            visitedStablePoints.forEach(p => {
+                ctx.fillStyle = "rgba(255, 0, 0, 0.4)";
+                ctx.beginPath();
+                ctx.arc(toX(p.x), toY(p.y), 3, 0, 2 * Math.PI);
+                ctx.fill();
+            });
+
+            drawAxes(ctx, toX, toY);
+            const G = parseFloat(gSlider.value);
+            if (showGCheckbox.checked) drawBoundaryG(G, toX, toY);
+
+            if (currentMouseOrbit) {
+                const N = parseInt(nSlider.value);
+                drawOrbitArrows(currentMouseOrbit, toX, toY, N, G);
+            }
+        }
+
+        function drawBoundaryG(G, toX, toY) {
+            const cx = toX(0), cy = toY(0), r = G * scale;
+            ctx.save();
+            ctx.strokeStyle = "#d96400"; ctx.lineWidth = 1.5;
+            ctx.beginPath(); ctx.arc(cx, cy, r, 0, 2 * Math.PI); ctx.stroke();
+            ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx, toY(G)); ctx.stroke();
+            ctx.fillStyle = "#d96400"; ctx.font = "italic 16px 'Segoe UI'"; ctx.textAlign = "left";
+            ctx.fillText("G", cx + 8, toY(G / 2));
+            ctx.restore();
+        }
+
+        function drawOrbitArrows(orbit, toX, toY, N, G) {
+            const last = orbit[orbit.length - 1];
+            const mag = Math.sqrt(last.x**2 + last.y**2);
+            const isStableExact = isStableWithRounding(mag, G);
+            const sX = toX(orbit[0].x), sY = toY(orbit[0].y);
+            const pointColor = isStableExact ? "#ff0000" : "#000000";
+
+            ctx.fillStyle = pointColor; ctx.beginPath(); ctx.arc(sX, sY, 6, 0, 2 * Math.PI); ctx.fill();
+            ctx.font = "italic 16px 'Segoe UI'"; ctx.textAlign = "left"; ctx.fillText("P", sX + 10, sY - 10);
+
+            ctx.strokeStyle = "blue"; ctx.fillStyle = "blue"; ctx.lineWidth = 2;
+            for (let i = 0; i < orbit.length - 1; i++) {
+                const startX = toX(orbit[i].x), startY = toY(orbit[i].y);
+                const endX = toX(orbit[i+1].x), endY = toY(orbit[i+1].y);
+                if (Math.abs(endX) > 3000 || Math.abs(endY) > 3000) continue;
+                
+                ctx.beginPath(); ctx.moveTo(startX, startY); ctx.lineTo(endX, endY); ctx.stroke();
+                const angle = Math.atan2(endY - startY, endX - startX);
+                ctx.beginPath();
+                ctx.moveTo(endX, endY);
+                ctx.lineTo(endX - 10 * Math.cos(angle - Math.PI / 6), endY - 10 * Math.sin(angle - Math.PI / 6));
+                ctx.lineTo(endX - 10 * Math.cos(angle + Math.PI / 6), endY - 10 * Math.sin(angle + Math.PI / 6));
+                ctx.closePath(); ctx.fill();
+                ctx.beginPath(); ctx.arc(startX, startY, 3, 0, 2 * Math.PI); ctx.fill();
+            }
+
+            const pNX = toX(last.x), pNY = toY(last.y);
+            if (Math.abs(pNX) <= 3000 && Math.abs(pNY) <= 3000) {
+                ctx.fillStyle = "blue"; ctx.beginPath(); ctx.arc(pNX, pNY, 6, 0, 2 * Math.PI); ctx.fill();
+                ctx.font = "italic 16px 'Segoe UI'"; ctx.textAlign = "left"; ctx.fillText("P", pNX + 10, pNY - 10);
+                let offsetW = ctx.measureText("P").width;
+                ctx.font = "12px 'Segoe UI'"; ctx.fillText("N", pNX + 10 + offsetW, pNY - 5);
+            }
+        }
+
+        function updateInfoPanel(orbit, N, G) {
+            const first = orbit[0];
+            const last = orbit[orbit.length - 1];
+            const mag = Math.sqrt(last.x**2 + last.y**2);
+            
+            const firstXStr = first.x.toFixed(2);
+            const firstYStr = first.y.toFixed(2);
+            const lastXStr = formatNumber(last.x);
+            const lastYStr = formatNumber(last.y);
+            const magRoundedStr = formatNumber(mag);
+            
+            let coordEqSign = "=";
+
+            if (isNaN(last.x) || isNaN(last.y)) {
+                coordEqSign = "&approx;";
+            } else if (N === 1) {
+                if (Math.abs(parseFloat(last.x.toFixed(2)) - last.x) > 1e-7 || Math.abs(parseFloat(last.y.toFixed(2)) - last.y) > 1e-7) {
+                    coordEqSign = "&approx;";
+                }
+            } else {
+                const p1 = orbit[1] || first;
+                const isConstant = Math.abs(last.x - p1.x) < 1e-9 && Math.abs(last.y - p1.y) < 1e-9;
+
+                if (isConstant) {
+                    coordEqSign = "="; 
+                } else {
+                    coordEqSign = "&approx;";
+                }
+            }
+
+            const lx2 = last.x * last.x;
+            const ly2 = last.y * last.y;
+            let magExact = orbit.exact;
+            
+            if (last.x !== 0 && lx2 === 0) magExact = false;
+            if (last.y !== 0 && ly2 === 0) magExact = false;
+            
+            const sumSq = lx2 + ly2;
+            if (ly2 !== 0 && sumSq === lx2) magExact = false;
+            if (lx2 !== 0 && sumSq === ly2) magExact = false;
+
+            let magEqSign = "=";
+            if (isNaN(mag) || !isFinite(mag) || mag > 1.34e154) {
+                magEqSign = "&approx;";
+            } else if (N > 1) {
+                const p1 = orbit[1] || first;
+                const magP1 = Math.sqrt(p1.x**2 + p1.y**2);
+                const isConstantMag = Math.abs(mag - magP1) < 1e-9;
+                
+                if (!isConstantMag || !magExact) {
+                    magEqSign = "&approx;";
+                }
+            } else {
+                if (mag < 1000) {
+                    if (Math.abs(parseFloat(mag.toFixed(2)) - mag) > 1e-7) magEqSign = "&approx;";
+                } else {
+                    if (Math.abs(parseFloat(mag.toPrecision(3)) - mag) > mag * 1e-5) magEqSign = "&approx;";
+                }
+            }
+
+            const isLessRounded = isStableWithRounding(mag, G);
+            const sign = isLessRounded ? "&lt;" : "&ge;";
+            
+            const line1Color = isLessRounded ? "red" : "black";
+            const line4BaseColor = isLessRounded ? "red" : "black";
+
+            document.getElementById('infoPanel').innerHTML = `
+                <div style="color: ${line1Color}; font-size: 1.1em; margin-bottom: 15px;">
+                    P<sub>0</sub> = P = (${firstXStr}, ${firstYStr})
+                </div>
+                <div style="color: blue; font-size: 1.1em; margin-bottom: 25px;">
+                    P<sub>N</sub> = P<sub>${N}</sub> ${coordEqSign} (${lastXStr}, ${lastYStr})
+                </div>
+                <div style="color: ${line4BaseColor}; font-size: 1.1em;">
+                    <span class="abs"><span class="vec">OP</span><sub>N</sub></span> = <span class="abs"><span class="vec">OP</span><sub>${N}</sub></span> ${magEqSign} ${magRoundedStr} ${sign} 
+                    <span style="color: #d96400; font-weight: bold;">${G.toFixed(2)} = G</span>
+                </div>
+            `;
+        }
+
+        function drawAxes(ctx, toX, toY) {
+            ctx.strokeStyle = "black"; ctx.lineWidth = 1.5; ctx.fillStyle = "black"; ctx.font = "14px 'Segoe UI'";
+            const mid = padding + size / 2, extent = 25;
+            
+            ctx.beginPath(); ctx.moveTo(padding - extent, mid); ctx.lineTo(padding + size + extent, mid); ctx.stroke();
+            ctx.beginPath(); ctx.moveTo(padding + size + extent, mid); ctx.lineTo(padding + size + extent - 10, mid - 5); ctx.lineTo(padding + size + extent - 10, mid + 5); ctx.fill();
+            ctx.fillText("x", padding + size + extent + 10, mid + 5);
+
+            ctx.beginPath(); ctx.moveTo(mid, padding + size + extent); ctx.lineTo(mid, padding - extent); ctx.stroke();
+            ctx.beginPath(); ctx.moveTo(mid, padding - extent); ctx.lineTo(mid - 5, padding - extent + 10); ctx.lineTo(mid + 5, padding - extent + 10); ctx.fill();
+            ctx.fillText("y", mid - 15, padding - extent - 5);
+
+            ctx.font = "10px 'Segoe UI'"; ctx.textAlign = "center";
+            for (let i = -2; i <= 2; i += 0.5) {
+                if (i === 0) continue;
+                ctx.beginPath(); ctx.moveTo(toX(i), mid - 4); ctx.lineTo(toX(i), mid + 4); ctx.stroke();
+                ctx.fillText(i.toFixed(1), toX(i), mid + 16);
+                ctx.beginPath(); ctx.moveTo(mid - 4, toY(i)); ctx.lineTo(mid + 4, toY(i)); ctx.stroke();
+                ctx.textAlign = "right"; ctx.fillText(i.toFixed(1), mid - 8, toY(i) + 4); ctx.textAlign = "center";
+            }
+        }
+
+        canvas.addEventListener('mousemove', (e) => {
+            const rect = canvas.getBoundingClientRect();
+            let rawX = (e.clientX - rect.left - padding) / scale - 2;
+            let rawY = 2 - (e.clientY - rect.top - padding) / scale;
+            
+            const x0 = Math.round(rawX * 100) / 100;
+            const y0 = Math.round(rawY * 100) / 100;
+            
+            if (x0 >= -2.2 && x0 <= 2.2 && y0 >= -2.2 && y0 <= 2.2) {
+                const N = parseInt(nSlider.value);
+                const G = parseFloat(gSlider.value);
+                currentMouseOrbit = getOrbit(x0, y0, N);
+                document.getElementById('dashboardContainer').classList.add('expanded');
+                
+                const last = currentMouseOrbit[currentMouseOrbit.length - 1];
+                const mag = Math.sqrt(last.x**2 + last.y**2);
+                if (isStableWithRounding(mag, G)) {
+                    if (visitedStablePoints.length < 3000) {
+                        visitedStablePoints.push({x: x0, y: y0});
+                    }
+                }
+            } else {
+                currentMouseOrbit = null;
+                document.getElementById('dashboardContainer').classList.remove('expanded');
+            }
+            
+            draw();
+            if (currentMouseOrbit) {
+                updateInfoPanel(currentMouseOrbit, parseInt(nSlider.value), parseFloat(gSlider.value));
+            }
+        });
+
+        canvas.addEventListener('mouseleave', () => {
+            currentMouseOrbit = null;
+            document.getElementById('dashboardContainer').classList.remove('expanded');
+            draw();
+        });
+
+        nSlider.addEventListener('input', () => {
+            nVal.textContent = nSlider.value;
+            visitedStablePoints = []; // Spur bei Änderung von N automatisch löschen
+            draw();
+            if (currentMouseOrbit) {
+                updateInfoPanel(currentMouseOrbit, parseInt(nSlider.value), parseFloat(gSlider.value));
+            }
+        });
+
+        gSlider.addEventListener('input', () => {
+            gVal.textContent = parseFloat(gSlider.value).toFixed(2);
+            visitedStablePoints = []; // Spur bei Änderung von G automatisch löschen
+            draw();
+            if (currentMouseOrbit) {
+                updateInfoPanel(currentMouseOrbit, parseInt(nSlider.value), parseFloat(gSlider.value));
+            }
+        });
+
+        showGCheckbox.addEventListener('change', draw);
+
+        draw();
+    </script>
+</body>
+</html>
